@@ -6,7 +6,7 @@ Summary: Library to control and monitor control groups
 Name: libcgroup
 Epoch: 1
 Version: 0.41
-Release: 19%{?dist}
+Release: 20%{?dist}
 License: LGPLv2+
 Group: Development/Libraries
 URL: http://libcg.sourceforge.net/
@@ -196,6 +196,9 @@ getent group cgred >/dev/null || groupadd -r cgred
 %{_libdir}/pkgconfig/libcgroup.pc
 
 %changelog
+* Fri Mar 26 2021 Matt Saladna <matt@apisnetworks.com> - 0.41-20
+- Postpone cgroup mounting until lvm mounts
+
 * Mon Oct 15 2018 Nikola Forró <nforro@redhat.com> - 0.41-19
 - resolves: #1606973
   fix important Covscan defects
