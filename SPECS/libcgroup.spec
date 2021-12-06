@@ -1,46 +1,35 @@
-%global soversion_major 1
-%global soversion 1.0.41
-%global _hardened_build 1
+%bcond_with tests
+
+%global tests_commit 3c0c7b164b4221d78459fccdd49643a5dcb3f73d
 
 Summary: Library to control and monitor control groups
 Name: libcgroup
-Epoch: 1
-Version: 0.41
-Release: 20%{?dist}
+Version: 2.0
+Release: 3%{?dist}
 License: LGPLv2+
-Group: Development/Libraries
 URL: http://libcg.sourceforge.net/
-Source0: http://downloads.sourceforge.net/libcg/%{name}-%{version}.tar.bz2
-Source1: cgconfig.service
+Source0: https://github.com/%{name}/%{name}/archive/v%{version}/%{name}-v%{version}.tar.gz
+Source1: https://github.com/%{name}/%{name}-tests/archive/%{tests_commit}.tar.gz
+Source2: cgconfig.service
 
 Patch0: fedora-config.patch
 Patch1: libcgroup-0.37-chmod.patch
 Patch2: libcgroup-0.40.rc1-coverity.patch
 Patch3: libcgroup-0.40.rc1-fread.patch
 Patch4: libcgroup-0.40.rc1-templates-fix.patch
-Patch5: libcgroup-0.41-lex.patch
-Patch6: libcgroup-0.41-api.c-support-for-setting-multiline-values-in-contro.patch
-# resolves #1348874
-Patch7: libcgroup-0.41-api.c-fix-order-of-memory-subsystem-parameters.patch
-# resolves #1384504
-Patch8: libcgroup-0.41-api.c-preserve-dirty-flag.patch
-Patch9: libcgroup-0.41-change-cgroup-of-threads.patch
-Patch10: libcgroup-0.41-fix-infinite-loop.patch
-Patch11: libcgroup-0.41-prevent-buffer-overflow.patch
-Patch12: libcgroup-0.41-tasks-file-warning.patch
-Patch13: libcgroup-0.41-fix-log-level.patch
-Patch14: libcgroup-0.41-size-of-controller-values.patch
-Patch15: libcgroup-0.41-CVE-2018-14348.patch
-Patch16: libcgroup-0.41-coverity.patch
-Patch100: apnscp-disable-cache.patch
+Patch5: libcgroup-tests-unbundle-gtest.patch
 
+BuildRequires: autoconf, automake, libtool
 BuildRequires: gcc, gcc-c++
 BuildRequires: byacc, coreutils, flex, pam-devel, systemd-units
+BuildRequires: make
+%if %{with tests}
+BuildRequires: gtest-devel
+%endif
 Requires(pre): shadow-utils
 Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
-Provides: %{name}%{?_isa} = %{version}-%{release}
 
 %description
 Control groups infrastructure. The library helps manipulate, control,
@@ -48,7 +37,6 @@ administrate and monitor control groups and the associated controllers.
 
 %package tools
 Summary: Command-line utility programs, services and daemons for libcgroup
-Group: System Environment/Base
 Requires: %{name}%{?_isa} = %{version}-%{release}
 # needed for Delegate property in cgconfig.service
 Requires: systemd >= 217-0.2
@@ -59,7 +47,6 @@ manipulating control groups using the libcgroup library.
 
 %package pam
 Summary: A Pluggable Authentication Module for libcgroup
-Group: System Environment/Base
 Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %description pam
@@ -68,7 +55,6 @@ processes to pre-configured control group.
 
 %package devel
 Summary: Development libraries to develop applications that utilize control groups
-Group: Development/Libraries
 Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %description devel
@@ -83,28 +69,20 @@ provide scripts to manage that configuration.
 %patch2 -p1 -b .coverity
 %patch3 -p1 -b .fread
 %patch4 -p1 -b .templates-fix
-%patch5 -p2 -b .lex
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
-%patch10 -p1
-%patch11 -p1
-%patch12 -p1
-%patch13 -p1
-%patch14 -p1
-%patch15 -p1
-%patch16 -p1
-%patch100 -p1
+
+%setup -D -T -a 1
+mv -T %{name}-tests-%{tests_commit} tests
+%patch5 -p1 -b .tests-unbundle-gtest
 
 %build
+autoreconf -vif
 %configure --enable-pam-module-dir=%{_libdir}/security \
            --enable-opaque-hierarchy="name=systemd" \
            --disable-daemon
-make %{?_smp_mflags}
+%make_build
 
 %install
-make DESTDIR=$RPM_BUILD_ROOT install
+%make_install
 
 # install config files
 install -d ${RPM_BUILD_ROOT}%{_sysconfdir}
@@ -113,9 +91,11 @@ install -m 644 samples/cgsnapshot_blacklist.conf $RPM_BUILD_ROOT/%{_sysconfdir}/
 
 # sanitize pam module, we need only pam_cgroup.so
 mv -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so.*.*.* $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so
-rm -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.la $RPM_BUILD_ROOT/%{_libdir}/security/pam_cgroup.so.*
+rm -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.{,l}a $RPM_BUILD_ROOT/%{_libdir}/security/pam_cgroup.so.*
 
-rm -f $RPM_BUILD_ROOT/%{_libdir}/*.la
+rm -f $RPM_BUILD_ROOT/%{_libdir}/*.{,l}a
+
+rm -f $RPM_BUILD_ROOT/%{_libdir}/libcgroupfortesting.*
 
 rm -f $RPM_BUILD_ROOT/%{_mandir}/man5/cgred.conf.5*
 rm -f $RPM_BUILD_ROOT/%{_mandir}/man5/cgrules.conf.5*
@@ -123,15 +103,13 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man8/cgrulesengd.8*
 
 # install unit and sysconfig files
 install -d ${RPM_BUILD_ROOT}%{_unitdir}
-install -m 644 %SOURCE1 ${RPM_BUILD_ROOT}%{_unitdir}/
+install -m 644 %SOURCE2 ${RPM_BUILD_ROOT}%{_unitdir}/
 install -d ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 
-%pre
-getent group cgred >/dev/null || groupadd -r cgred
-
-%post -p /sbin/ldconfig
-
-%postun -p /sbin/ldconfig
+%check
+%if %{with tests}
+make -C tests/gunit check
+%endif
 
 %post tools
 %systemd_post cgconfig.service
@@ -156,7 +134,8 @@ getent group cgred >/dev/null || groupadd -r cgred
 %{!?_licensedir:%global license %%doc}
 %license COPYING
 %doc README
-%{_libdir}/libcgroup.so.*
+%{_libdir}/libcgroup.so.1*
+%{_libdir}/libcgset.so.0*
 
 %files tools
 %{!?_licensedir:%global license %%doc}
@@ -164,17 +143,17 @@ getent group cgred >/dev/null || groupadd -r cgred
 %doc README README_systemd
 %config(noreplace) %{_sysconfdir}/cgconfig.conf
 %config(noreplace) %{_sysconfdir}/cgsnapshot_blacklist.conf
-/usr/bin/cgcreate
-/usr/bin/cgget
-/usr/bin/cgset
-/usr/bin/cgdelete
-/usr/bin/lscgroup
-/usr/bin/lssubsys
-/usr/sbin/cgconfigparser
-/usr/sbin/cgclear
-/usr/bin/cgsnapshot
-%attr(2755, root, cgred) /usr/bin/cgexec
-%attr(2755, root, cgred) /usr/bin/cgclassify
+%{_bindir}/cgcreate
+%{_bindir}/cgget
+%{_bindir}/cgset
+%{_bindir}/cgdelete
+%{_bindir}/lscgroup
+%{_bindir}/lssubsys
+%{_sbindir}/cgconfigparser
+%{_sbindir}/cgclear
+%{_bindir}/cgsnapshot
+%{_bindir}/cgclassify
+%attr(0755, root, root) %{_bindir}/cgexec
 %attr(0644, root, root) %{_mandir}/man1/*
 %attr(0644, root, root) %{_mandir}/man5/*
 %attr(0644, root, root) %{_mandir}/man8/*
@@ -193,19 +172,60 @@ getent group cgred >/dev/null || groupadd -r cgred
 %{_includedir}/libcgroup.h
 %{_includedir}/libcgroup/*.h
 %{_libdir}/libcgroup.so
+%{_libdir}/libcgset.so
 %{_libdir}/pkgconfig/libcgroup.pc
 
 %changelog
-* Fri Mar 26 2021 Matt Saladna <matt@apisnetworks.com> - 0.41-20
-- Postpone cgroup mounting until lvm mounts
+* Thu Jul 22 2021 Fedora Release Engineering <releng@fedoraproject.org> - 2.0-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_35_Mass_Rebuild
 
-* Mon Oct 15 2018 Nikola Forró <nforro@redhat.com> - 0.41-19
-- resolves: #1606973
-  fix important Covscan defects
+* Tue May 18 2021 Nikola Forró <nforro@redhat.com> - 2.0-2
+- remove unnecessary cgred group and setgid on binaries
 
-* Thu Aug 02 2018 Nikola Forró <nforro@redhat.com> - 0.41-18
-- resolves: #1611122
+* Sun May 16 2021 Nikola Forró <nforro@redhat.com> - 2.0-1
+- resolves: #1953968
+  new upstream release 2.0
+
+* Tue Mar 02 2021 Zbigniew Jędrzejewski-Szmek <zbyszek@in.waw.pl> - 0.42.2-5
+- Rebuilt for updated systemd-rpm-macros
+  See https://pagure.io/fesco/issue/2583.
+
+* Tue Jan 26 2021 Fedora Release Engineering <releng@fedoraproject.org> - 0.42.2-4
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_34_Mass_Rebuild
+
+* Tue Jul 28 2020 Fedora Release Engineering <releng@fedoraproject.org> - 0.42.2-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_33_Mass_Rebuild
+
+* Mon Jul 13 2020 Tom Stellard <tstellar@redhat.com> - 0.42.2-2
+- Use make macros
+- https://fedoraproject.org/wiki/Changes/UseMakeBuildInstallMacro
+
+* Thu Feb 06 2020 Nikola Forró <nforro@redhat.com> - 0.42.2-1
+- resolves: #1798286
+  new upstream release 0.42.2
+
+* Mon Feb 03 2020 Nikola Forró <nforro@redhat.com> - 0.42.1-1
+- resolves: #1792190
+  new upstream release 0.42.1
+
+* Wed Jan 29 2020 Fedora Release Engineering <releng@fedoraproject.org> - 0.41-23
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_32_Mass_Rebuild
+
+* Thu Jul 25 2019 Fedora Release Engineering <releng@fedoraproject.org> - 0.41-22
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_31_Mass_Rebuild
+
+* Fri Feb 01 2019 Fedora Release Engineering <releng@fedoraproject.org> - 0.41-21
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_30_Mass_Rebuild
+
+* Thu Aug 02 2018 Nikola Forró <nforro@redhat.com> - 0.41-20
+- resolves: #1611121
   fix CVE-2018-14348
+
+* Fri Jul 13 2018 Fedora Release Engineering <releng@fedoraproject.org> - 0.41-19
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_29_Mass_Rebuild
+
+* Thu Jun 28 2018 Nikola Forró <nforro@redhat.com> - 0.41-18
+- remove ldconfig scriptlets
 
 * Tue Apr 17 2018 Nikola Forró <nforro@redhat.com> - 0.41-17
 - backport several upstream fixes

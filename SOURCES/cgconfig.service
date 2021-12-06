@@ -6,7 +6,6 @@ Description=Control Group configuration service
 DefaultDependencies=no
 Conflicts=shutdown.target
 Before=basic.target shutdown.target
-After=local-fs.target
 
 [Service]
 Type=oneshot

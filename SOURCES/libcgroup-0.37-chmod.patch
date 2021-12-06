@@ -1,7 +1,8 @@
-diff -up libcgroup-0.41/src/api.c.chmod libcgroup-0.41/src/api.c
---- libcgroup-0.41/src/api.c.chmod	2014-01-13 15:05:56.000000000 +0100
-+++ libcgroup-0.41/src/api.c	2014-01-13 20:41:55.255577622 +0100
-@@ -153,6 +153,10 @@ static int cg_chown_file(FTS *fts, FTSEN
+diff --git a/src/api.c b/src/api.c
+index 4a980a1..df9afe8 100644
+--- a/src/api.c
++++ b/src/api.c
+@@ -170,6 +170,10 @@ static int cg_chown_file(FTS *fts, FTSENT *ent, uid_t owner, gid_t group)
  	return ret;
  }
  
@@ -12,7 +13,7 @@ diff -up libcgroup-0.41/src/api.c.chmod libcgroup-0.41/src/api.c
  /*
   * TODO: Need to decide a better place to put this function.
   */
-@@ -160,6 +164,8 @@ static int cg_chown_recursive(char **pat
+@@ -177,6 +181,8 @@ static int cg_chown_recursive(char **path, uid_t owner, gid_t group)
  {
  	int ret = 0;
  	FTS *fts;
@@ -21,7 +22,7 @@ diff -up libcgroup-0.41/src/api.c.chmod libcgroup-0.41/src/api.c
  
  	cgroup_dbg("chown: path is %s\n", *path);
  	fts = fts_open(path, FTS_PHYSICAL | FTS_NOCHDIR |
-@@ -177,6 +183,7 @@ static int cg_chown_recursive(char **pat
+@@ -194,6 +200,7 @@ static int cg_chown_recursive(char **path, uid_t owner, gid_t group)
  			cgroup_warn("Warning: fts_read failed\n");
  			break;
  		}
