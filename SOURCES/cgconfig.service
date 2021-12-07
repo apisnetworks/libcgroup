@@ -1,5 +1,6 @@
 [Unit]
 Description=Control Group configuration service
+After=local-fs.target
 
 # The service should be able to start as soon as possible,
 # before any 'normal' services:
@@ -11,8 +12,8 @@ Before=basic.target shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 Delegate=yes
-ExecStart=/usr/sbin/cgconfigparser -l /etc/cgconfig.conf -s 1664
-ExecStop=/usr/sbin/cgclear -l /etc/cgconfig.conf -e
+ExecStart=/usr/sbin/cgconfigparser -L /etc/cgconfig.d -l /etc/cgconfig.conf -s 1664
+ExecStop=/usr/sbin/cgclear -L /etc/cgconfig.d -l /etc/cgconfig.conf -e
 
 [Install]
 WantedBy=sysinit.target

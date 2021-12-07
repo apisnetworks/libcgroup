@@ -1,0 +1,36 @@
+diff -Nur libcgroup-2.0-orig/src/api.c libcgroup-2.0/src/api.c
+--- libcgroup-2.0-orig/src/api.c	2021-12-06 20:37:35.332783352 +0100
++++ libcgroup-2.0/src/api.c	2021-12-07 21:25:30.720429221 +0100
+@@ -4153,7 +4153,7 @@
+ 			continue;
+ 
+ 		err = cgroup_change_cgroup_flags(euid,
+-				egid, procname, pid, CGFLAG_USECACHE);
++				egid, procname, pid, 0);
+ 		if (err)
+ 			cgroup_dbg("cgroup change pid %i failed\n", pid);
+ 
+diff -Nur libcgroup-2.0-orig/src/daemon/cgrulesengd.c libcgroup-2.0/src/daemon/cgrulesengd.c
+--- libcgroup-2.0-orig/src/daemon/cgrulesengd.c	2021-12-06 20:37:35.321783212 +0100
++++ libcgroup-2.0/src/daemon/cgrulesengd.c	2021-12-07 21:25:17.818270994 +0100
+@@ -476,7 +476,7 @@
+ 		break;
+ 	}
+ 	ret = cgroup_change_cgroup_flags(euid, egid, procname, pid,
+-						 CGFLAG_USECACHE);
++						 0);
+ 	if (ret == ECGOTHER) {
+ 		/* A process finished already but we may have missed changing it,
+ 		 * make sure to apply to forked children. */
+diff -Nur libcgroup-2.0-orig/src/pam/pam_cgroup.c libcgroup-2.0/src/pam/pam_cgroup.c
+--- libcgroup-2.0-orig/src/pam/pam_cgroup.c	2021-05-06 15:14:30.000000000 +0100
++++ libcgroup-2.0/src/pam/pam_cgroup.c	2021-12-07 21:25:23.371339094 +0100
+@@ -138,7 +138,7 @@
+ 	 * under what egid service will be provided?
+ 	 */
+ 	ret = cgroup_change_cgroup_uid_gid_flags(pwd->pw_uid,
+-		pwd->pw_gid, pid, CGFLAG_USECACHE);
++		pwd->pw_gid, pid, 0);
+ 	if (ret) {
+ 		if (ctrl & PAM_DEBUG_ARG)
+ 			pam_syslog(pamh, LOG_ERR, "Change of cgroup for process"

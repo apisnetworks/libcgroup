@@ -1,10 +1,11 @@
 %bcond_with tests
-
+%define epoch 1
 %global tests_commit 3c0c7b164b4221d78459fccdd49643a5dcb3f73d
 
 Summary: Library to control and monitor control groups
 Name: libcgroup
 Version: 2.0
+Epoch: %{epoch}
 Release: 3%{?dist}
 License: LGPLv2+
 URL: http://libcg.sourceforge.net/
@@ -18,6 +19,7 @@ Patch2: libcgroup-0.40.rc1-coverity.patch
 Patch3: libcgroup-0.40.rc1-fread.patch
 Patch4: libcgroup-0.40.rc1-templates-fix.patch
 Patch5: libcgroup-tests-unbundle-gtest.patch
+Patch6: libcgroup-cache-disable.patch
 
 BuildRequires: autoconf, automake, libtool
 BuildRequires: gcc, gcc-c++
@@ -37,7 +39,8 @@ administrate and monitor control groups and the associated controllers.
 
 %package tools
 Summary: Command-line utility programs, services and daemons for libcgroup
-Requires: %{name}%{?_isa} = %{version}-%{release}
+Epoch: %{epoch}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 # needed for Delegate property in cgconfig.service
 Requires: systemd >= 217-0.2
 
@@ -47,7 +50,8 @@ manipulating control groups using the libcgroup library.
 
 %package pam
 Summary: A Pluggable Authentication Module for libcgroup
-Requires: %{name}%{?_isa} = %{version}-%{release}
+Epoch: %{epoch}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description pam
 Linux-PAM module, which allows administrators to classify the user's login
@@ -55,7 +59,8 @@ processes to pre-configured control group.
 
 %package devel
 Summary: Development libraries to develop applications that utilize control groups
-Requires: %{name}%{?_isa} = %{version}-%{release}
+Epoch: %{epoch}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description devel
 It provides API to create/delete and modify cgroup nodes. It will also in the
@@ -69,7 +74,7 @@ provide scripts to manage that configuration.
 %patch2 -p1 -b .coverity
 %patch3 -p1 -b .fread
 %patch4 -p1 -b .templates-fix
-
+%patch6 -p1 -b .cache-disable
 %setup -D -T -a 1
 mv -T %{name}-tests-%{tests_commit} tests
 %patch5 -p1 -b .tests-unbundle-gtest
@@ -86,6 +91,7 @@ autoreconf -vif
 
 # install config files
 install -d ${RPM_BUILD_ROOT}%{_sysconfdir}
+install -d ${RPM_BUILD_ROOT}%{_sysconfdir}/cgconfig.d
 install -m 644 samples/cgconfig.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgconfig.conf
 install -m 644 samples/cgsnapshot_blacklist.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgsnapshot_blacklist.conf
 
@@ -141,6 +147,7 @@ make -C tests/gunit check
 %{!?_licensedir:%global license %%doc}
 %license COPYING
 %doc README README_systemd
+%{_sysconfdir}/cgconfig.d
 %config(noreplace) %{_sysconfdir}/cgconfig.conf
 %config(noreplace) %{_sysconfdir}/cgsnapshot_blacklist.conf
 %{_bindir}/cgcreate
