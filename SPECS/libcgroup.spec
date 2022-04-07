@@ -4,9 +4,9 @@
 
 Summary: Library to control and monitor control groups
 Name: libcgroup
-Version: 2.0
+Version: 2.0.1
 Epoch: %{epoch}
-Release: 3%{?dist}
+Release: 1%{?dist}
 License: LGPLv2+
 URL: http://libcg.sourceforge.net/
 Source0: https://github.com/%{name}/%{name}/archive/v%{version}/%{name}-v%{version}.tar.gz
@@ -97,7 +97,8 @@ install -m 644 samples/cgrules.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgrules.conf
 install -m 644 samples/cgsnapshot_blacklist.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgsnapshot_blacklist.conf
 
 # sanitize pam module, we need only pam_cgroup.so
-mv -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so.*.*.* $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so
+ln -s libcgroup.so.2 $RPM_BUILD_ROOT%{_libdir}/libcgroup.so.1
+[[ -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so.*.*.* ]] && mv -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so.*.*.* $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so
 rm -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.{,l}a $RPM_BUILD_ROOT/%{_libdir}/security/pam_cgroup.so.*
 
 rm -f $RPM_BUILD_ROOT/%{_libdir}/*.{,l}a
@@ -141,8 +142,8 @@ make -C tests/gunit check
 %{!?_licensedir:%global license %%doc}
 %license COPYING
 %doc README
-%{_libdir}/libcgroup.so.1*
-%{_libdir}/libcgset.so.0*
+%{_libdir}/libcgroup.so.1
+%{_libdir}/libcgroup.so.2*
 
 %files tools
 %{!?_licensedir:%global license %%doc}
@@ -181,7 +182,6 @@ make -C tests/gunit check
 %{_includedir}/libcgroup.h
 %{_includedir}/libcgroup/*.h
 %{_libdir}/libcgroup.so
-%{_libdir}/libcgset.so
 %{_libdir}/pkgconfig/libcgroup.pc
 
 %changelog
