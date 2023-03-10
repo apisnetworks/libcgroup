@@ -4,21 +4,19 @@
 
 Summary: Library to control and monitor control groups
 Name: libcgroup
-Version: 2.0.1
+Version: 2.0.3
 Epoch: %{epoch}
 Release: 1%{?dist}
 License: LGPLv2+
 URL: http://libcg.sourceforge.net/
-Source0: https://github.com/%{name}/%{name}/archive/v%{version}/%{name}-v%{version}.tar.gz
+Source0: https://github.com/%{name}/%{name}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1: https://github.com/%{name}/%{name}-tests/archive/%{tests_commit}.tar.gz
 Source2: cgconfig.service
 
 Patch0: fedora-config.patch
 Patch1: libcgroup-0.37-chmod.patch
-Patch2: libcgroup-0.40.rc1-coverity.patch
 Patch3: libcgroup-0.40.rc1-fread.patch
 Patch4: libcgroup-0.40.rc1-templates-fix.patch
-Patch5: libcgroup-tests-unbundle-gtest.patch
 Patch6: libcgroup-cache-disable.patch
 
 BuildRequires: autoconf, automake, libtool
@@ -71,13 +69,10 @@ provide scripts to manage that configuration.
 %setup  -q  -n %{name}-%{version}
 %patch0 -p1 -b .config-patch
 %patch1 -p1 -b .chmod
-%patch2 -p1 -b .coverity
 %patch3 -p1 -b .fread
 %patch4 -p1 -b .templates-fix
 %patch6 -p1 -b .cache-disable
 %setup -D -T -a 1
-mv -T %{name}-tests-%{tests_commit} tests
-%patch5 -p1 -b .tests-unbundle-gtest
 
 %build
 autoreconf -vif
