@@ -4,20 +4,17 @@
 
 Summary: Library to control and monitor control groups
 Name: libcgroup
-Version: 2.0.3
+Version: 3.2.0
 Epoch: %{epoch}
 Release: 1%{?dist}
 License: LGPLv2+
 URL: http://libcg.sourceforge.net/
 Source0: https://github.com/%{name}/%{name}/archive/v%{version}/%{name}-%{version}.tar.gz
-Source1: https://github.com/%{name}/%{name}-tests/archive/%{tests_commit}.tar.gz
-Source2: cgconfig.service
+Source1: cgconfig.service
 
 Patch0: fedora-config.patch
-Patch1: libcgroup-0.37-chmod.patch
-Patch3: libcgroup-0.40.rc1-fread.patch
-Patch4: libcgroup-0.40.rc1-templates-fix.patch
-Patch6: libcgroup-cache-disable.patch
+Patch1: libcgroup-cache-disable.patch
+Patch2: libcgroup-recursive-classification.patch
 
 BuildRequires: autoconf, automake, libtool
 BuildRequires: gcc, gcc-c++
@@ -68,11 +65,8 @@ provide scripts to manage that configuration.
 %prep
 %setup  -q  -n %{name}-%{version}
 %patch0 -p1 -b .config-patch
-%patch1 -p1 -b .chmod
-%patch3 -p1 -b .fread
-%patch4 -p1 -b .templates-fix
-%patch6 -p1 -b .cache-disable
-%setup -D -T -a 1
+%patch1 -p1 -b .cache-disable
+%patch2 -p1 -b .cgclassify-children
 
 %build
 autoreconf -vif
@@ -87,9 +81,9 @@ autoreconf -vif
 # install config files
 install -d ${RPM_BUILD_ROOT}%{_sysconfdir}
 install -d ${RPM_BUILD_ROOT}%{_sysconfdir}/cgconfig.d
-install -m 644 samples/cgconfig.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgconfig.conf
-install -m 644 samples/cgrules.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgrules.conf
-install -m 644 samples/cgsnapshot_blacklist.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgsnapshot_blacklist.conf
+install -m 644 samples/config/cgconfig.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgconfig.conf
+install -m 644 samples/config/cgrules.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgrules.conf
+install -m 644 samples/config/cgsnapshot_denylist.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgsnapshot_denylist.conf
 
 # sanitize pam module, we need only pam_cgroup.so
 ln -s libcgroup.so.2 $RPM_BUILD_ROOT%{_libdir}/libcgroup.so.1
@@ -106,7 +100,7 @@ rm -f $RPM_BUILD_ROOT/%{_mandir}/man8/cgrulesengd.8*
 
 # install unit and sysconfig files
 install -d ${RPM_BUILD_ROOT}%{_unitdir}
-install -m 644 %SOURCE2 ${RPM_BUILD_ROOT}%{_unitdir}/
+install -m 644 %SOURCE1 ${RPM_BUILD_ROOT}%{_unitdir}/
 install -d ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 
 %check
@@ -137,8 +131,7 @@ make -C tests/gunit check
 %{!?_licensedir:%global license %%doc}
 %license COPYING
 %doc README
-%{_libdir}/libcgroup.so.1
-%{_libdir}/libcgroup.so.2*
+%{_libdir}/libcgroup.so.3*
 
 %files tools
 %{!?_licensedir:%global license %%doc}
@@ -146,18 +139,20 @@ make -C tests/gunit check
 %doc README README_systemd
 %{_sysconfdir}/cgconfig.d
 %config(noreplace) %{_sysconfdir}/cgconfig.conf
-%config(noreplace) %{_sysconfdir}/cgsnapshot_blacklist.conf
+%config(noreplace) %{_sysconfdir}/cgsnapshot_denylist.conf
 %config(noreplace) %{_sysconfdir}/cgrules.conf
 %{_bindir}/cgcreate
 %{_bindir}/cgget
+%{_bindir}/cgxget
 %{_bindir}/cgset
+%{_bindir}/cgxset
 %{_bindir}/cgdelete
 %{_bindir}/lscgroup
 %{_bindir}/lssubsys
 %{_sbindir}/cgconfigparser
-%{_sbindir}/cgclear
 %{_bindir}/cgsnapshot
 %{_bindir}/cgclassify
+%{_bindir}/libcgroup_systemd_idle_thread
 %attr(0755, root, root) %{_bindir}/cgexec
 %attr(0644, root, root) %{_mandir}/man1/*
 %attr(0644, root, root) %{_mandir}/man5/*
