@@ -2,6 +2,12 @@
 %define epoch 1
 %global tests_commit 3c0c7b164b4221d78459fccdd49643a5dcb3f73d
 
+%if 0%{?rhel} && 0%{?rhel} <= 7
+%bcond_with systemd
+%else
+%bcond_without systemd
+%endif
+
 Summary: Library to control and monitor control groups
 Name: libcgroup
 Version: 3.2.0
@@ -72,7 +78,9 @@ provide scripts to manage that configuration.
 autoreconf -vif
 %configure --enable-pam-module-dir=%{_libdir}/security \
            --enable-opaque-hierarchy="name=systemd" \
-           --disable-daemon
+           --disable-daemon \
+           %{!?with_systemd:--disable-systemd}
+
 %make_build
 
 %install
@@ -86,7 +94,8 @@ install -m 644 samples/config/cgrules.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgrule
 install -m 644 samples/config/cgsnapshot_denylist.conf $RPM_BUILD_ROOT/%{_sysconfdir}/cgsnapshot_denylist.conf
 
 # sanitize pam module, we need only pam_cgroup.so
-ln -s libcgroup.so.2 $RPM_BUILD_ROOT%{_libdir}/libcgroup.so.1
+ln -s libcgroup.so.3 $RPM_BUILD_ROOT%{_libdir}/libcgroup.so.1
+ln -s libcgroup.so.3 $RPM_BUILD_ROOT%{_libdir}/libcgroup.so.2
 [[ -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so.*.*.* ]] && mv -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so.*.*.* $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.so
 rm -f $RPM_BUILD_ROOT%{_libdir}/security/pam_cgroup.{,l}a $RPM_BUILD_ROOT/%{_libdir}/security/pam_cgroup.so.*
 
@@ -107,6 +116,16 @@ install -d ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 %if %{with tests}
 make -C tests/gunit check
 %endif
+
+%post
+if [ $1 -eq 2 ]
+then
+# NB: calling this from within a migration results in a lock during fact gathering, which inhibits the script from running
+[[ -f /etc/sysconfig/apnscp ]] && . /etc/sysconfig/apnscp
+cd "${APNSCP_ROOT:-/usr/local/apnscp}/resources/playbooks"
+rm -f storage/run/.ansible.lock
+ansible-playbook bootstrap.yml --tags=software/passenger --extra-vars="yum_transaction_hook=update bootstrapper_acquire_lock=false"
+fi
 
 %post tools
 %systemd_post cgconfig.service
@@ -131,7 +150,7 @@ make -C tests/gunit check
 %{!?_licensedir:%global license %%doc}
 %license COPYING
 %doc README
-%{_libdir}/libcgroup.so.3*
+%{_libdir}/libcgroup.so.*
 
 %files tools
 %{!?_licensedir:%global license %%doc}
@@ -152,7 +171,9 @@ make -C tests/gunit check
 %{_sbindir}/cgconfigparser
 %{_bindir}/cgsnapshot
 %{_bindir}/cgclassify
+%if %{with systemd}
 %{_bindir}/libcgroup_systemd_idle_thread
+%endif
 %attr(0755, root, root) %{_bindir}/cgexec
 %attr(0644, root, root) %{_mandir}/man1/*
 %attr(0644, root, root) %{_mandir}/man5/*
